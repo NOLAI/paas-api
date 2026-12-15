@@ -3,7 +3,7 @@
 //! A transcryptor rerandomizes everything it transcrypts, for which it needs the public key the data is
 //! encrypted under. That is the session public key of the sender at first. Every transcryptor returns
 //! the key for its result, to send along to the next one. Batches carry their key themselves; see
-//! [`JsonBatch`].
+//! [`JsonBatch`](crate::json_batch::JsonBatch).
 
 use crate::json_batch::JsonBatch;
 use libpep::contexts::{EncryptionContext, PseudonymizationDomain};
