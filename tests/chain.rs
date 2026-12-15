@@ -7,6 +7,7 @@ use libpep::factors::{PseudonymizationSecret, RekeyingSecret};
 use libpep::keys::distribution::make_distributed_global_keys;
 use libpep::keys::{RekeyPublicKey, SessionPublicKeys};
 use libpep::prelude::*;
+use paas_api::json_batch::JsonBatch;
 use paas_api::status::VersionInfo;
 use paas_api::transcrypt::*;
 use serde::{de::DeserializeOwned, Serialize};
@@ -92,11 +93,13 @@ fn batch_of_json_through_two_transcryptors() {
         .collect();
 
     let ((domain_from, domain_to), (session_from, session_to)) = (domains(), sessions());
-    let mut batch = setup.sender.encrypt_batch(&records, rng).unwrap();
+    let batch = setup.sender.encrypt_batch(&records, rng).unwrap();
+    let mut json = JsonBatch::encode(&batch).unwrap();
+    assert_eq!(json.len().unwrap(), 5);
     for transcryptor in &setup.transcryptors {
-        let mut request: TranscryptionBatchRequest<EncryptedPepJsonValue> =
+        let request: TranscryptionBatchRequest<EncryptedPepJsonValue> =
             send(&TranscryptionBatchRequest {
-                encrypted: batch,
+                encrypted: json,
                 domain_from: domain_from.clone(),
                 domain_to: domain_to.clone(),
                 session_from: session_from.clone(),
@@ -108,13 +111,15 @@ fn batch_of_json_through_two_transcryptors() {
             &request.session_from,
             &request.session_to,
         );
-        request.encrypted.transcrypt(&info, rng);
+        let mut batch = request.encrypted.decode().unwrap();
+        batch.transcrypt(&info, rng);
         let response: TranscryptionBatchResponse<EncryptedPepJsonValue> =
             send(&TranscryptionBatchResponse {
-                result: request.encrypted,
+                result: JsonBatch::encode(&batch).unwrap(),
             });
-        batch = response.result;
+        json = response.result;
     }
+    let batch = json.decode().unwrap();
 
     assert_eq!(*batch.public_key(), setup.receiver.keys().public());
     let decrypted = setup.receiver.decrypt_batch(&batch).unwrap();
@@ -212,7 +217,8 @@ fn is_incompatible_with_older_versions() {
     let ((domain_from, domain_to), (session_from, session_to)) = (domains(), sessions());
     let pseudonyms = [Pseudonym::random(rng)];
     let mut request = serde_json::to_value(PseudonymizationBatchRequest {
-        encrypted: setup.sender.encrypt_batch(&pseudonyms, rng).unwrap(),
+        encrypted: JsonBatch::encode(&setup.sender.encrypt_batch(&pseudonyms, rng).unwrap())
+            .unwrap(),
         domain_from,
         domain_to,
         session_from,
@@ -220,7 +226,60 @@ fn is_incompatible_with_older_versions() {
     })
     .unwrap();
     type Request = PseudonymizationBatchRequest<EncryptedPseudonym>;
-    assert!(serde_json::from_value::<Request>(request.clone()).is_ok());
+    let decode = |request: &Value| {
+        serde_json::from_str::<Request>(&request.to_string())
+            .and_then(|request| request.encrypted.decode())
+    };
+    assert!(decode(&request).is_ok());
     request["encrypted"] = request["encrypted"]["items"].take();
-    assert!(serde_json::from_value::<Request>(request).is_err());
+    assert!(decode(&request).is_err());
+}
+
+/// Nothing changes for whoever reads or writes the batch in another way.
+#[test]
+fn json_batch_is_the_json_of_the_batch() {
+    let setup = setup();
+    let pseudonyms = [1, 2, 3].map(|_| Pseudonym::random(&mut rand::rng()));
+    let batch = setup
+        .sender
+        .encrypt_batch(&pseudonyms, &mut rand::rng())
+        .unwrap();
+    let json = JsonBatch::encode(&batch).unwrap();
+    assert_eq!(
+        serde_json::to_value(&json).unwrap(),
+        serde_json::to_value(&batch).unwrap()
+    );
+    let decoded = json.decode().unwrap();
+    assert_eq!(decoded.as_items(), batch.as_items());
+    assert_eq!(decoded.public_key(), batch.public_key());
+
+    let empty: JsonBatch<EncryptedPseudonym> = serde_json::from_str(&format!(
+        r#"{{"items":[],"public_key":{}}}"#,
+        json!(batch.public_key())
+    ))
+    .unwrap();
+    assert!(empty.is_empty().unwrap() && empty.decode().unwrap().is_empty());
+}
+
+/// Decoding checks the same as deserializing an `EncryptedBatch`.
+#[test]
+fn json_batch_rejects_invalid_items() {
+    let decode = |items: Value, key: Value| {
+        let json = json!({"items": items, "public_key": key}).to_string();
+        serde_json::from_str::<JsonBatch<EncryptedPepJsonValue>>(&json)
+            .and_then(|batch| batch.decode())
+    };
+    let setup = setup();
+    let item = |value: Value| {
+        let value = PepJsonBuilder::from_json(&value, &[]).unwrap().build();
+        serde_json::to_value(setup.sender.encrypt(&value, &mut rand::rng())).unwrap()
+    };
+    let key = serde_json::to_value(setup.sender.keys().public()).unwrap();
+    let (a, b) = (item(json!({"a": 1})), item(json!({"a": 2})));
+    assert!(decode(json!([a, b]), key.clone()).is_ok());
+    let other = item(json!({"a": 1, "b": 1}));
+    assert!(decode(json!([a, other]), key.clone()).is_err(), "structure");
+    let identity = json!({"pseudonym": key["pseudonym"], "attribute": "0".repeat(64)});
+    assert!(decode(json!([a]), identity).is_err(), "identity as key");
+    assert!(decode(json!([a, "x"]), key).is_err(), "not a ciphertext");
 }

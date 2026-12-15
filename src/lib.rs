@@ -6,6 +6,8 @@ pub const MIN_SUPPORTED_VERSION: &str = "0.15.0";
 
 /// Transcryptor config
 pub mod config;
+/// Batches in JSON
+pub mod json_batch;
 /// API paths
 pub mod paths;
 /// Managing PEP sessions

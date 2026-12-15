@@ -20,5 +20,5 @@ This way, using PAAS, you can enforce central monitoring and control over unlink
 The version of this crate is the version of the protocol. Servers and clients refuse each other if they are not compatible.
 
 Version 0.15 is not compatible with earlier versions:
-- Data is sent with the public key it is encrypted under, because transcryptors rerandomize everything they transcrypt. Transcryptors return the key for their result, to pass on to the next one. A batch is an `EncryptedBatch` of `libpep`, which contains its key.
+- Data is sent with the public key it is encrypted under, because transcryptors rerandomize everything they transcrypt. Transcryptors return the key for their result, to pass on to the next one. A batch is the JSON of an `EncryptedBatch` of `libpep`, which contains its key. It is sent as a `JsonBatch`, so that a client can pass it from one transcryptor to the next without decoding it.
 - Transcryptors derive other factors, so **pseudonyms change**. Pseudonyms that were stored with an earlier version have to be converted.

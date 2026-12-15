@@ -3,10 +3,10 @@
 //! A transcryptor rerandomizes everything it transcrypts, for which it needs the public key the data is
 //! encrypted under. That is the session public key of the sender at first. Every transcryptor returns
 //! the key for its result, to send along to the next one. Batches carry their key themselves; see
-//! [`EncryptedBatch`](libpep::data::batch::EncryptedBatch).
+//! [`JsonBatch`].
 
+use crate::json_batch::JsonBatch;
 use libpep::contexts::{EncryptionContext, PseudonymizationDomain};
-use libpep::data::batch::EncryptedBatch;
 use libpep::data::traits::{
     Encryptable, Encrypted, HasStructure, Pseudonymizable, Rekeyable, Transcryptable,
 };
@@ -50,14 +50,11 @@ pub struct PseudonymizationResponse<T: Pseudonymizable> {
 }
 
 #[derive(Serialize, Deserialize)]
-#[serde(bound(
-    serialize = "T: Serialize, PublicKeyOf<T>: Serialize",
-    deserialize = "T: Deserialize<'de>, PublicKeyOf<T>: Deserialize<'de>"
-))]
+#[serde(bound = "")]
 /// An API request to transcrypt a batch of encrypted pseudonyms.
 pub struct PseudonymizationBatchRequest<T: Pseudonymizable + HasStructure> {
     /// The encrypted pseudonyms, with the public key they are encrypted under.
-    pub encrypted: EncryptedBatch<T>,
+    pub encrypted: JsonBatch<T>,
     /// The domain of the encrypted pseudonyms.
     pub domain_from: PseudonymizationDomain,
     /// The domain to transcrypt the pseudonyms to.
@@ -69,14 +66,11 @@ pub struct PseudonymizationBatchRequest<T: Pseudonymizable + HasStructure> {
 }
 
 #[derive(Serialize, Deserialize)]
-#[serde(bound(
-    serialize = "T: Serialize, PublicKeyOf<T>: Serialize",
-    deserialize = "T: Deserialize<'de>, PublicKeyOf<T>: Deserialize<'de>"
-))]
+#[serde(bound = "")]
 pub struct PseudonymizationBatchResponse<T: Pseudonymizable + HasStructure> {
     /// The transcrypted pseudonyms, with the public key they are encrypted under.
     /// Watch out: the order may be randomly permuted to break linkability.
-    pub result: EncryptedBatch<T>,
+    pub result: JsonBatch<T>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -109,14 +103,11 @@ pub struct RekeyResponse<T: Rekeyable> {
 }
 
 #[derive(Serialize, Deserialize)]
-#[serde(bound(
-    serialize = "T: Serialize, PublicKeyOf<T>: Serialize",
-    deserialize = "T: Deserialize<'de>, PublicKeyOf<T>: Deserialize<'de>"
-))]
+#[serde(bound = "")]
 /// An API request to rekey a batch of encrypted attributes.
 pub struct RekeyBatchRequest<T: Rekeyable + HasStructure> {
     /// The encrypted data, with the public key it is encrypted under.
-    pub encrypted: EncryptedBatch<T>,
+    pub encrypted: JsonBatch<T>,
     /// The session the attributes were encrypted in associated with this server.
     pub session_from: EncryptionContext,
     /// The session the attributes should be decryptable in associated with this server.
@@ -124,14 +115,11 @@ pub struct RekeyBatchRequest<T: Rekeyable + HasStructure> {
 }
 
 #[derive(Serialize, Deserialize)]
-#[serde(bound(
-    serialize = "T: Serialize, PublicKeyOf<T>: Serialize",
-    deserialize = "T: Deserialize<'de>, PublicKeyOf<T>: Deserialize<'de>"
-))]
+#[serde(bound = "")]
 pub struct RekeyBatchResponse<T: Rekeyable + HasStructure> {
     /// The rekeyed attributes, with the public key they are encrypted under.
     /// Watch out: the order may be randomly permuted to break linkability.
-    pub result: EncryptedBatch<T>,
+    pub result: JsonBatch<T>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -168,14 +156,11 @@ pub struct TranscryptionResponse<T: Transcryptable> {
 }
 
 #[derive(Serialize, Deserialize)]
-#[serde(bound(
-    serialize = "T: Serialize, PublicKeyOf<T>: Serialize",
-    deserialize = "T: Deserialize<'de>, PublicKeyOf<T>: Deserialize<'de>"
-))]
+#[serde(bound = "")]
 /// An API request to transcrypt a batch of encrypted data.
 pub struct TranscryptionBatchRequest<T: Transcryptable + HasStructure> {
     /// The encrypted data, with the public key it is encrypted under.
-    pub encrypted: EncryptedBatch<T>,
+    pub encrypted: JsonBatch<T>,
     /// The domain of the encrypted pseudonyms.
     pub domain_from: PseudonymizationDomain,
     /// The domain to transcrypt the pseudonyms to.
@@ -187,12 +172,9 @@ pub struct TranscryptionBatchRequest<T: Transcryptable + HasStructure> {
 }
 
 #[derive(Serialize, Deserialize)]
-#[serde(bound(
-    serialize = "T: Serialize, PublicKeyOf<T>: Serialize",
-    deserialize = "T: Deserialize<'de>, PublicKeyOf<T>: Deserialize<'de>"
-))]
+#[serde(bound = "")]
 pub struct TranscryptionBatchResponse<T: Transcryptable + HasStructure> {
     /// The transcrypted data, with the public key it is encrypted under.
     /// Watch out: the order may be randomly permuted to break linkability.
-    pub result: EncryptedBatch<T>,
+    pub result: JsonBatch<T>,
 }
