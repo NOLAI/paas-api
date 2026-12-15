@@ -14,3 +14,11 @@ As long as 1 transcryptor is not compromised, the pseudonymization is secure, me
 
 Each transcryptor is able to enforce access control policies, such as only allowing pseudonymization for certain domains or contexts.
 This way, using PAAS, you can enforce central monitoring and control over unlinkable data processing in different domains or contexts.
+
+## Compatibility
+
+The version of this crate is the version of the protocol. Servers and clients refuse each other if they are not compatible.
+
+Version 0.15 is not compatible with earlier versions:
+- Data is sent with the public key it is encrypted under, because transcryptors rerandomize everything they transcrypt. Transcryptors return the key for their result, to pass on to the next one. A batch is an `EncryptedBatch` of `libpep`, which contains its key.
+- Transcryptors derive other factors, so **pseudonyms change**. Pseudonyms that were stored with an earlier version have to be converted.

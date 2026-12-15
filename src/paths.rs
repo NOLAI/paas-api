@@ -1,4 +1,4 @@
-use libpep::data::json::EncryptedPEPJSONValue;
+use libpep::data::json::EncryptedPepJsonValue;
 use libpep::data::long::{LongEncryptedAttribute, LongEncryptedPseudonym};
 use libpep::data::records::{EncryptedRecord, LongEncryptedRecord};
 use libpep::data::simple::{EncryptedAttribute, EncryptedPseudonym};
@@ -51,7 +51,7 @@ impl ApiPath for LongEncryptedRecord {
 }
 
 // JSON types
-impl ApiPath for EncryptedPEPJSONValue {
+impl ApiPath for EncryptedPepJsonValue {
     fn path_segment() -> &'static str {
         "json"
     }
@@ -101,7 +101,7 @@ pub fn transcrypt_batch_path<T: ApiPath + HasStructure>() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use libpep::data::json::EncryptedPEPJSONValue;
+    use libpep::data::json::EncryptedPepJsonValue;
     use libpep::data::long::{LongEncryptedAttribute, LongEncryptedPseudonym};
     use libpep::data::records::{EncryptedRecord, LongEncryptedRecord};
     use libpep::data::simple::{EncryptedAttribute, EncryptedPseudonym};
@@ -159,11 +159,11 @@ mod tests {
     #[test]
     fn test_json_paths() {
         assert_eq!(
-            transcrypt_path::<EncryptedPEPJSONValue>(),
+            transcrypt_path::<EncryptedPepJsonValue>(),
             "/transcrypt/json"
         );
         assert_eq!(
-            transcrypt_batch_path::<EncryptedPEPJSONValue>(),
+            transcrypt_batch_path::<EncryptedPepJsonValue>(),
             "/transcrypt_batch/json"
         );
     }
